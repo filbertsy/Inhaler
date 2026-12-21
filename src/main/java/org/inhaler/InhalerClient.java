@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import org.inhaler.config.ConfigManager;
 import org.lwjgl.glfw.GLFW;
 
 public final class InhalerClient implements ClientModInitializer {
@@ -13,6 +14,7 @@ public final class InhalerClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        ConfigManager.load();
         openGuiKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.inhaler.open_gui",
                 InputUtil.Type.KEYSYM,
