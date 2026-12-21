@@ -23,11 +23,13 @@ The mod JAR is created in `build/libs/`. GitHub Actions builds it on pushes to `
 - **Right-click a module row** or click its **⋯** control — open module settings.
 - **Left-click a category header and drag** — move the category window.
 - **◇ / ◆** — pin or unpin a category window.
+- Category positions, pin states, and expanded states are saved between GUI openings.
 - **⌃ / ⋮** — expand or collapse a category.
 - **Search modules** — filter visible modules by name or description.
 - **Mouse wheel over a category** — scroll its module list.
 - **Mouse wheel over Friends, Targets, or Profiles** — scroll longer lists.
 - **Settings** — toggle background dimming and compact category rows.
+- Action toasts confirm module toggles, list changes, and profile actions.
 - **Friends / Targets** — manage local name lists.
 - **Profiles** — save, load, and delete module-toggle profiles.
 - **Escape** — close the active panel or clear the search field.
@@ -41,6 +43,6 @@ Fullbright is currently the only registered gameplay module. The other categorie
 Configuration is stored in the Minecraft config directory:
 
 - `config/inhaler/modules.json` — module enabled states.
-- `config/inhaler/ui.json` — Friends, Targets, saved Profiles, and GUI appearance settings.
+- `config/inhaler/ui.json` — Friends, Targets, saved Profiles, GUI appearance settings, and category layout.
 
 Friends and Targets are currently local GUI lists only. They do not alter game behavior.
