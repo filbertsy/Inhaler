@@ -3,6 +3,7 @@ package org.inhaler;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
+import org.inhaler.config.UiDataManager;
 import org.inhaler.module.ModuleManager;
 import org.inhaler.module.ModuleManager.Module;
 import org.lwjgl.glfw.GLFW;
@@ -11,7 +12,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Floating-window ClickGUI based on Inhaler's original category and module layout. */
+/**
+ * Inhaler's floating-window ClickGUI. The Friends, Targets and Profiles panels
+ * are UI/configuration tools; they do not add gameplay modules.
+ */
 public final class InhalerScreen extends Screen {
     private static final int WINDOW_WIDTH = 220;
     private static final int HEADER_HEIGHT = 41;
@@ -28,8 +32,11 @@ public final class InhalerScreen extends Screen {
     private double dragOffsetX;
     private double dragOffsetY;
     private String searchText = "";
+    private String utilityInput = "";
     private boolean searchFocused;
+    private boolean utilityInputFocused;
     private Module selectedModule;
+    private UtilityPanel utilityPanel;
 
     public InhalerScreen() {
         super(Text.literal("Inhaler"));
@@ -67,6 +74,11 @@ public final class InhalerScreen extends Screen {
         context.drawTextWithShadow(textRenderer, "INHALER", 12, 12, 0xFFE6E6E6);
         context.drawTextWithShadow(textRenderer, "V4  •  FABRIC 1.21.4", 12, 27, MUTED);
 
+        int toolsX = Math.max(8, width - 474);
+        drawToolButton(context, toolsX, 12, "Friends", mouseX, mouseY);
+        drawToolButton(context, toolsX + 76, 12, "Targets", mouseX, mouseY);
+        drawToolButton(context, toolsX + 152, 12, "Profiles", mouseX, mouseY);
+
         int searchX = Math.max(8, width - 230);
         drawPanel(context, searchX, 12, 218, 30, mouseX, mouseY);
         context.drawTextWithShadow(textRenderer, "⌕", searchX + 9, 20, MUTED);
@@ -83,11 +95,20 @@ public final class InhalerScreen extends Screen {
                 renderCategory(context, category, visible, mouseX, mouseY);
             }
         }
+
         if (selectedModule != null) renderSettings(context, mouseX, mouseY);
+        if (utilityPanel != null) renderUtilityPanel(context, mouseX, mouseY);
 
         context.drawTextWithShadow(textRenderer, "RIGHT SHIFT  •  CLOSE",
                 12, height - 18, 0xFF777777);
         super.render(context, mouseX, mouseY, delta);
+    }
+
+    private void drawToolButton(DrawContext context, int x, int y, String label,
+                                int mouseX, int mouseY) {
+        drawPanel(context, x, y, 70, 30, mouseX, mouseY);
+        context.drawCenteredTextWithShadow(textRenderer, label, x + 35, y + 10,
+                utilityPanel != null && utilityPanel.label.equals(label) ? ACCENT : TEXT);
     }
 
     private List<Module> visibleModules(String category, String filter) {
@@ -110,7 +131,6 @@ public final class InhalerScreen extends Screen {
                 category.x + 20, category.y + 16, TEXT);
         context.drawTextWithShadow(textRenderer, category.name,
                 category.x + 39, category.y + 15, TEXT);
-
         context.drawTextWithShadow(textRenderer, category.pinned ? "◆" : "◇",
                 category.x + WINDOW_WIDTH - 53, category.y + 15,
                 category.pinned ? ACCENT : MUTED);
@@ -150,22 +170,103 @@ public final class InhalerScreen extends Screen {
     }
 
     private void renderSettings(DrawContext context, int mouseX, int mouseY) {
-        int x = Math.min(Math.max(8, width - 236), Math.max(8, width - 236));
+        int x = Math.max(8, width - 236);
         int y = 54;
         int w = 224;
-        int h = 146;
+        int h = 164;
         drawPanel(context, x, y, w, h, mouseX, mouseY);
         context.drawTextWithShadow(textRenderer, selectedModule.name(), x + 12, y + 12, 0xFFFFFFFF);
         context.drawTextWithShadow(textRenderer, "MODULE SETTINGS", x + 12, y + 28, MUTED);
-        context.drawTextWithShadow(textRenderer, selectedModule.description(), x + 12, y + 53,
-                TEXT);
-        context.drawTextWithShadow(textRenderer, "Status:", x + 12, y + 83, MUTED);
+        drawClose(context, x + w - 23, y + 10);
+        context.drawTextWithShadow(textRenderer, selectedModule.description(), x + 12, y + 55, TEXT);
+        context.drawTextWithShadow(textRenderer, "Status", x + 12, y + 91, MUTED);
         context.drawTextWithShadow(textRenderer, selectedModule.enabled() ? "Enabled" : "Disabled",
-                x + 58, y + 83, selectedModule.enabled() ? ACCENT : TEXT);
-        context.fill(x + 12, y + 108, x + w - 12, y + 109, BORDER);
-        context.drawTextWithShadow(textRenderer, "LEFT CLICK  Toggle", x + 12, y + 119, MUTED);
-        context.drawTextWithShadow(textRenderer, "ESC  Close panel", x + 12, y + 132, MUTED);
-        context.drawTextWithShadow(textRenderer, "×", x + w - 19, y + 10, TEXT);
+                x + 64, y + 91, selectedModule.enabled() ? ACCENT : TEXT);
+        drawPanel(context, x + 12, y + 112, w - 24, 29, mouseX, mouseY);
+        context.drawCenteredTextWithShadow(textRenderer,
+                selectedModule.enabled() ? "Disable Fullbright" : "Enable Fullbright",
+                x + w / 2, y + 122, TEXT);
+        context.drawTextWithShadow(textRenderer, "Right-click a module or use ⋯ to open this panel",
+                x + 12, y + 147, MUTED);
+    }
+
+    private void renderUtilityPanel(DrawContext context, int mouseX, int mouseY) {
+        int x = Math.max(8, (width - 300) / 2);
+        int y = Math.max(48, (height - 310) / 2);
+        int w = Math.min(300, width - 16);
+        int h = Math.min(310, height - 64);
+        drawPanel(context, x, y, w, h, mouseX, mouseY);
+        context.drawTextWithShadow(textRenderer, utilityPanel.title, x + 14, y + 13, 0xFFFFFFFF);
+        context.drawTextWithShadow(textRenderer, utilityPanel.subtitle, x + 14, y + 29, MUTED);
+        drawClose(context, x + w - 23, y + 10);
+
+        if (utilityPanel == UtilityPanel.PROFILES) {
+            renderProfiles(context, x, y, w, mouseX, mouseY);
+        } else {
+            renderNameList(context, x, y, w, mouseX, mouseY);
+        }
+    }
+
+    private void renderNameList(DrawContext context, int x, int y, int w,
+                                int mouseX, int mouseY) {
+        drawInput(context, x + 12, y + 52, w - 64, 27, "Player name");
+        drawPanel(context, x + w - 44, y + 52, 32, 27, mouseX, mouseY);
+        context.drawCenteredTextWithShadow(textRenderer, "+", x + w - 28, y + 61, ACCENT);
+        List<String> values = UiDataManager.entries(utilityPanel == UtilityPanel.FRIENDS
+                ? "friends" : "targets");
+        if (values.isEmpty()) {
+            context.drawTextWithShadow(textRenderer, "No entries yet", x + 14, y + 94, MUTED);
+            return;
+        }
+        int visible = Math.min(values.size(), 8);
+        for (int i = 0; i < visible; i++) {
+            int rowY = y + 88 + i * 25;
+            context.fill(x + 10, rowY, x + w - 10, rowY + 23,
+                    mouseX >= x + 10 && mouseX <= x + w - 10
+                            && mouseY >= rowY && mouseY < rowY + 23 ? HOVER : 0xFF211F21);
+            context.drawTextWithShadow(textRenderer, values.get(i), x + 18, rowY + 7, TEXT);
+            context.drawTextWithShadow(textRenderer, "×", x + w - 28, rowY + 6, MUTED);
+        }
+        if (values.size() > visible) {
+            context.drawTextWithShadow(textRenderer, "Showing first " + visible + " entries",
+                    x + 14, y + 292, MUTED);
+        }
+    }
+
+    private void renderProfiles(DrawContext context, int x, int y, int w,
+                                int mouseX, int mouseY) {
+        drawInput(context, x + 12, y + 52, w - 92, 27, "Profile name");
+        drawPanel(context, x + w - 80, y + 52, 68, 27, mouseX, mouseY);
+        context.drawCenteredTextWithShadow(textRenderer, "Save", x + w - 46, y + 61, ACCENT);
+        List<String> profiles = UiDataManager.profiles();
+        if (profiles.isEmpty()) {
+            context.drawTextWithShadow(textRenderer, "No saved profiles", x + 14, y + 94, MUTED);
+            context.drawTextWithShadow(textRenderer, "Save a profile to store module toggles.",
+                    x + 14, y + 110, MUTED);
+            return;
+        }
+        int visible = Math.min(profiles.size(), 8);
+        for (int i = 0; i < visible; i++) {
+            int rowY = y + 88 + i * 25;
+            context.fill(x + 10, rowY, x + w - 10, rowY + 23,
+                    mouseX >= x + 10 && mouseX <= x + w - 10
+                            && mouseY >= rowY && mouseY < rowY + 23 ? HOVER : 0xFF211F21);
+            context.drawTextWithShadow(textRenderer, profiles.get(i), x + 18, rowY + 7, TEXT);
+            context.drawTextWithShadow(textRenderer, "Load", x + w - 72, rowY + 7, ACCENT);
+            context.drawTextWithShadow(textRenderer, "×", x + w - 28, rowY + 6, MUTED);
+        }
+    }
+
+    private void drawInput(DrawContext context, int x, int y, int w, int h, String placeholder) {
+        drawPanel(context, x, y, w, h, -1, -1);
+        String value = utilityInput.isEmpty() && !utilityInputFocused
+                ? placeholder : utilityInput + (utilityInputFocused ? "_" : "");
+        context.drawTextWithShadow(textRenderer, value, x + 8, y + 9,
+                utilityInput.isEmpty() && !utilityInputFocused ? MUTED : TEXT);
+    }
+
+    private void drawClose(DrawContext context, int x, int y) {
+        context.drawTextWithShadow(textRenderer, "×", x, y, TEXT);
     }
 
     private void drawPanel(DrawContext context, int x, int y, int w, int h,
@@ -181,26 +282,51 @@ public final class InhalerScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        int toolsX = Math.max(8, width - 474);
+        if (button == 0 && mouseY >= 12 && mouseY <= 42) {
+            if (mouseX >= toolsX && mouseX <= toolsX + 70) {
+                openUtility(UtilityPanel.FRIENDS);
+                return true;
+            }
+            if (mouseX >= toolsX + 76 && mouseX <= toolsX + 146) {
+                openUtility(UtilityPanel.TARGETS);
+                return true;
+            }
+            if (mouseX >= toolsX + 152 && mouseX <= toolsX + 222) {
+                openUtility(UtilityPanel.PROFILES);
+                return true;
+            }
+        }
+
         int searchX = Math.max(8, width - 230);
         if (button == 0 && mouseX >= searchX && mouseX <= searchX + 218
                 && mouseY >= 12 && mouseY <= 42) {
             searchFocused = true;
+            utilityInputFocused = false;
             return true;
         }
-        searchFocused = false;
 
-        if (selectedModule != null && mouseX >= Math.max(8, width - 236)
-                && mouseX <= Math.max(8, width - 236) + 224
-                && mouseY >= 54 && mouseY <= 200) {
+        if (utilityPanel != null) {
+            if (handleUtilityClick(mouseX, mouseY, button)) return true;
+            utilityPanel = null;
+            utilityInputFocused = false;
+        }
+
+        if (selectedModule != null) {
             int panelX = Math.max(8, width - 236);
-            if (button == 0 && mouseX >= panelX + 194 && mouseY <= 82) {
-                selectedModule = null;
-            } else if (button == 0 && mouseY >= 108 && mouseY <= 143) {
-                ModuleManager.toggle(selectedModule);
+            if (mouseX >= panelX && mouseX <= panelX + 224
+                    && mouseY >= 54 && mouseY <= 218) {
+                if (button == 0 && mouseX >= panelX + 194 && mouseY <= 82) {
+                    selectedModule = null;
+                } else if (button == 0 && mouseY >= 166) {
+                    ModuleManager.toggle(selectedModule);
+                }
+                return true;
             }
-            return true;
         }
 
+        searchFocused = false;
+        utilityInputFocused = false;
         for (int i = categories.size() - 1; i >= 0; i--) {
             CategoryWindow category = categories.get(i);
             List<Module> modules = visibleModules(category.name, searchText.toLowerCase(Locale.ROOT));
@@ -211,11 +337,10 @@ public final class InhalerScreen extends Screen {
                     || mouseY < category.y || mouseY > category.y + panelHeight) continue;
 
             if (mouseY <= category.y + HEADER_HEIGHT) {
-                if (mouseX >= category.x + WINDOW_WIDTH - 34) {
+                if (button == 0 && mouseX >= category.x + WINDOW_WIDTH - 34) {
                     category.expanded = !category.expanded;
-                } else if (mouseX >= category.x + WINDOW_WIDTH - 64) {
+                } else if (button == 0 && mouseX >= category.x + WINDOW_WIDTH - 64) {
                     category.pinned = !category.pinned;
-                    if (category.pinned && draggingIndex == i) draggingIndex = -1;
                 } else if (button == 0 && !category.pinned) {
                     draggingIndex = i;
                     dragOffsetX = mouseX - category.x;
@@ -225,7 +350,9 @@ public final class InhalerScreen extends Screen {
                 int row = (int) ((mouseY - category.y - HEADER_HEIGHT - 1) / ROW_HEIGHT);
                 if (row >= 0 && row < modules.size()) {
                     Module module = modules.get(row);
-                    if (button == 1) {
+                    if (button == 1 || (button == 0
+                            && mouseX >= category.x + WINDOW_WIDTH - 58
+                            && mouseX <= category.x + WINDOW_WIDTH - 36)) {
                         selectedModule = module;
                     } else if (button == 0) {
                         ModuleManager.toggle(module);
@@ -235,11 +362,83 @@ public final class InhalerScreen extends Screen {
 
             categories.remove(i);
             categories.add(category);
-            if (draggingIndex >= 0) draggingIndex = categories.size() - 1;
+            if (draggingIndex == i) draggingIndex = categories.size() - 1;
             return true;
         }
         if (button == 0) selectedModule = null;
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    private void openUtility(UtilityPanel panel) {
+        utilityPanel = panel;
+        selectedModule = null;
+        utilityInput = "";
+        searchFocused = false;
+        utilityInputFocused = false;
+    }
+
+    private boolean handleUtilityClick(double mouseX, double mouseY, int button) {
+        if (button != 0) return true;
+        int x = Math.max(8, (width - 300) / 2);
+        int y = Math.max(48, (height - 310) / 2);
+        int w = Math.min(300, width - 16);
+        int h = Math.min(310, height - 64);
+        if (mouseX < x || mouseX > x + w || mouseY < y || mouseY > y + h) {
+            return false;
+        }
+        if (mouseX >= x + w - 28 && mouseY <= y + 34) {
+            utilityPanel = null;
+            utilityInputFocused = false;
+            return true;
+        }
+
+        if (utilityPanel == UtilityPanel.PROFILES) {
+            if (mouseY >= y + 52 && mouseY <= y + 79) {
+                if (mouseX >= x + w - 80) {
+                    UiDataManager.saveProfile(utilityInput);
+                    utilityInput = "";
+                    utilityInputFocused = false;
+                } else {
+                    utilityInputFocused = true;
+                }
+                return true;
+            }
+            List<String> profiles = UiDataManager.profiles();
+            int index = (int) ((mouseY - (y + 88)) / 25);
+            if (index >= 0 && index < Math.min(profiles.size(), 8)) {
+                String name = profiles.get(index);
+                if (mouseX >= x + w - 36) {
+                    UiDataManager.deleteProfile(name);
+                } else if (mouseX >= x + w - 86) {
+                    UiDataManager.loadProfile(name);
+                } else {
+                    UiDataManager.loadProfile(name);
+                }
+                return true;
+            }
+        } else {
+            if (mouseY >= y + 52 && mouseY <= y + 79) {
+                if (mouseX >= x + w - 48) {
+                    UiDataManager.addEntry(utilityPanel == UtilityPanel.FRIENDS
+                            ? "friends" : "targets", utilityInput);
+                    utilityInput = "";
+                    utilityInputFocused = false;
+                } else {
+                    utilityInputFocused = true;
+                }
+                return true;
+            }
+            List<String> values = UiDataManager.entries(utilityPanel == UtilityPanel.FRIENDS
+                    ? "friends" : "targets");
+            int index = (int) ((mouseY - (y + 88)) / 25);
+            if (index >= 0 && index < Math.min(values.size(), 8)
+                    && mouseX >= x + w - 38) {
+                UiDataManager.removeEntry(utilityPanel == UtilityPanel.FRIENDS
+                        ? "friends" : "targets", values.get(index));
+                return true;
+            }
+        }
+        return true;
     }
 
     @Override
@@ -265,6 +464,10 @@ public final class InhalerScreen extends Screen {
 
     @Override
     public boolean charTyped(char chr, int modifiers) {
+        if (utilityInputFocused && !Character.isISOControl(chr) && utilityInput.length() < 32) {
+            utilityInput += chr;
+            return true;
+        }
         if (searchFocused && !Character.isISOControl(chr)) {
             searchText += chr;
             return true;
@@ -274,11 +477,31 @@ public final class InhalerScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (searchFocused && keyCode == GLFW.GLFW_KEY_BACKSPACE) {
-            if (!searchText.isEmpty()) searchText = searchText.substring(0, searchText.length() - 1);
+        if ((searchFocused || utilityInputFocused) && keyCode == GLFW.GLFW_KEY_BACKSPACE) {
+            if (utilityInputFocused && !utilityInput.isEmpty()) {
+                utilityInput = utilityInput.substring(0, utilityInput.length() - 1);
+            } else if (searchFocused && !searchText.isEmpty()) {
+                searchText = searchText.substring(0, searchText.length() - 1);
+            }
+            return true;
+        }
+        if (utilityInputFocused && keyCode == GLFW.GLFW_KEY_ENTER) {
+            if (utilityPanel == UtilityPanel.PROFILES) {
+                UiDataManager.saveProfile(utilityInput);
+            } else if (utilityPanel != null) {
+                UiDataManager.addEntry(utilityPanel == UtilityPanel.FRIENDS
+                        ? "friends" : "targets", utilityInput);
+            }
+            utilityInput = "";
+            utilityInputFocused = false;
             return true;
         }
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+            if (utilityPanel != null) {
+                utilityPanel = null;
+                utilityInputFocused = false;
+                return true;
+            }
             if (selectedModule != null) {
                 selectedModule = null;
                 return true;
@@ -300,6 +523,22 @@ public final class InhalerScreen extends Screen {
     @Override
     public boolean shouldPause() {
         return false;
+    }
+
+    private enum UtilityPanel {
+        FRIENDS("Friends", "Manage your local friends list"),
+        TARGETS("Targets", "Manage your local targets list"),
+        PROFILES("Profiles", "Save and load module toggle states");
+
+        private final String label;
+        private final String title;
+        private final String subtitle;
+
+        UtilityPanel(String title, String subtitle) {
+            this.label = title;
+            this.title = title;
+            this.subtitle = subtitle;
+        }
     }
 
     private static final class CategoryWindow {
