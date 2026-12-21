@@ -32,6 +32,7 @@ public final class UiDataManager {
         LISTS.put("targets", new ArrayList<>());
         SETTINGS.put("dim_background", true);
         SETTINGS.put("compact_rows", false);
+        SETTINGS.put("show_tooltips", true);
     }
 
     private UiDataManager() {}
