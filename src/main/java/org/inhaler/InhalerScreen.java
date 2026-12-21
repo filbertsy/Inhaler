@@ -228,7 +228,9 @@ public final class InhalerScreen extends Screen {
         int x = Math.max(8, (width - 300) / 2);
         int y = Math.max(48, (height - 310) / 2);
         int w = Math.min(300, width - 16);
-        int h = Math.min(310, height - 64);
+        int h = Math.max(1, Math.min(310, height - 64));
+        if (utilityPanel == UtilityPanel.PROFILES) utilityScrollOffset = Math.min(utilityScrollOffset, Math.max(0, UiDataManager.profiles().size() - 8));
+        else if (utilityPanel == UtilityPanel.FRIENDS || utilityPanel == UtilityPanel.TARGETS) utilityScrollOffset = Math.min(utilityScrollOffset, Math.max(0, UiDataManager.entries(utilityPanel == UtilityPanel.FRIENDS ? "friends" : "targets").size() - 8));
         drawPanel(context, x, y, w, h, mouseX, mouseY);
         context.drawTextWithShadow(textRenderer, utilityPanel.title, x + 14, y + 13, 0xFFFFFFFF);
         context.drawTextWithShadow(textRenderer, utilityPanel.subtitle, x + 14, y + 29, MUTED);
@@ -498,7 +500,7 @@ public final class InhalerScreen extends Screen {
                 } else if (mouseX >= x + w - 86) {
                     showToast(UiDataManager.loadProfile(name) ? "Profile loaded" : "Profile not found");
                 } else {
-                    UiDataManager.loadProfile(name);
+                    showToast(UiDataManager.loadProfile(name) ? "Profile loaded" : "Profile not found");
                 }
                 return true;
             }
