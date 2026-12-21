@@ -404,7 +404,7 @@ public final class InhalerScreen extends Screen {
                 return true;
             }
             List<String> profiles = UiDataManager.profiles();
-            int index = (int) ((mouseY - (y + 88)) / 25);
+            int index = mouseY < y + 88 ? -1 : (int) ((mouseY - (y + 88)) / 25);
             if (index >= 0 && index < Math.min(profiles.size(), 8)) {
                 String name = profiles.get(index);
                 if (mouseX >= x + w - 36) {
@@ -430,7 +430,7 @@ public final class InhalerScreen extends Screen {
             }
             List<String> values = UiDataManager.entries(utilityPanel == UtilityPanel.FRIENDS
                     ? "friends" : "targets");
-            int index = (int) ((mouseY - (y + 88)) / 25);
+            int index = mouseY < y + 88 ? -1 : (int) ((mouseY - (y + 88)) / 25);
             if (index >= 0 && index < Math.min(values.size(), 8)
                     && mouseX >= x + w - 38) {
                 UiDataManager.removeEntry(utilityPanel == UtilityPanel.FRIENDS
