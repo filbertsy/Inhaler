@@ -25,6 +25,7 @@ public final class UiDataManager {
     private static final Map<String, List<String>> LISTS = new LinkedHashMap<>();
     private static final Map<String, Map<String, Boolean>> PROFILES = new LinkedHashMap<>();
     private static final Map<String, Boolean> SETTINGS = new LinkedHashMap<>();
+    private static final Map<String, CategoryState> CATEGORIES = new LinkedHashMap<>();
 
     static {
         LISTS.put("friends", new ArrayList<>());
@@ -54,9 +55,17 @@ public final class UiDataManager {
                 });
             }
             if (stored.settings != null) SETTINGS.putAll(stored.settings);
+            if (stored.categories != null) CATEGORIES.putAll(stored.categories);
         } catch (IOException | RuntimeException exception) {
             System.err.println("[Inhaler] Could not read GUI data: " + exception.getMessage());
         }
+    }
+
+    public static CategoryState category(String name) { return CATEGORIES.get(name); }
+
+    public static void saveCategory(String name, int x, int y, boolean expanded, boolean pinned) {
+        CATEGORIES.put(name, new CategoryState(x, y, expanded, pinned));
+        save();
     }
 
     public static boolean setting(String key) { return SETTINGS.getOrDefault(key, false); }
@@ -134,9 +143,21 @@ public final class UiDataManager {
             stored.lists = LISTS;
             stored.profiles = PROFILES;
             stored.settings = SETTINGS;
+            stored.categories = CATEGORIES;
             Files.writeString(FILE, GSON.toJson(stored));
         } catch (IOException exception) {
             System.err.println("[Inhaler] Could not save GUI data: " + exception.getMessage());
+        }
+    }
+
+    public static final class CategoryState {
+        public int x;
+        public int y;
+        public boolean expanded;
+        public boolean pinned;
+        public CategoryState() {}
+        public CategoryState(int x, int y, boolean expanded, boolean pinned) {
+            this.x = x; this.y = y; this.expanded = expanded; this.pinned = pinned;
         }
     }
 
@@ -144,5 +165,6 @@ public final class UiDataManager {
         private Map<String, List<String>> lists = new LinkedHashMap<>();
         private Map<String, Map<String, Boolean>> profiles = new LinkedHashMap<>();
         private Map<String, Boolean> settings = new LinkedHashMap<>();
+        private Map<String, CategoryState> categories = new LinkedHashMap<>();
     }
 }
