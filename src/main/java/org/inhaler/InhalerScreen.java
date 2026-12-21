@@ -96,10 +96,13 @@ public final class InhalerScreen extends Screen {
         context.drawTextWithShadow(textRenderer, "⌕", searchX + 9, 20, MUTED);
         String label = searchText.isEmpty() && !searchFocused
                 ? "Search modules" : searchText + (searchFocused ? "_" : "");
-        context.drawTextWithShadow(textRenderer, label, searchX + 28, 21,
+        context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(label, 158), searchX + 28, 21,
                 searchText.isEmpty() && !searchFocused ? MUTED : TEXT);
+        if (!searchText.isEmpty()) context.drawTextWithShadow(textRenderer, "×", searchX + 199, 20, MUTED);
 
         String filter = searchText.toLowerCase(Locale.ROOT);
+        boolean anyMatches = ModuleManager.all().stream().anyMatch(module -> module.name().toLowerCase(Locale.ROOT).contains(filter)
+                || module.description().toLowerCase(Locale.ROOT).contains(filter));
         for (CategoryWindow category : categories) {
             List<Module> visible = visibleModules(category.name, filter);
             if (filter.isEmpty() || !visible.isEmpty()
@@ -108,6 +111,9 @@ public final class InhalerScreen extends Screen {
             }
         }
 
+        if (!filter.isEmpty() && !anyMatches) {
+            context.drawCenteredTextWithShadow(textRenderer, "No matching modules", width / 2, height / 2, MUTED);
+        }
         if (selectedModule != null) renderSettings(context, mouseX, mouseY);
         if (utilityPanel != null) renderUtilityPanel(context, mouseX, mouseY);
 
@@ -372,7 +378,12 @@ public final class InhalerScreen extends Screen {
         int searchX = Math.max(8, width - 230);
         if (button == 0 && mouseX >= searchX && mouseX <= searchX + 218
                 && mouseY >= 12 && mouseY <= 42) {
-            searchFocused = true;
+            if (!searchText.isEmpty() && mouseX >= searchX + 190) {
+                searchText = "";
+                searchFocused = false;
+            } else {
+                searchFocused = true;
+            }
             utilityInputFocused = false;
             return true;
         }
@@ -623,6 +634,11 @@ public final class InhalerScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (searchFocused && (keyCode == GLFW.GLFW_KEY_DELETE
+                || (keyCode == GLFW.GLFW_KEY_BACKSPACE && (modifiers & GLFW.GLFW_MOD_CONTROL) != 0))) {
+            searchText = "";
+            return true;
+        }
         if ((searchFocused || utilityInputFocused) && keyCode == GLFW.GLFW_KEY_BACKSPACE) {
             if (utilityInputFocused && !utilityInput.isEmpty()) {
                 utilityInput = utilityInput.substring(0, utilityInput.length() - 1);
