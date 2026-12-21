@@ -131,9 +131,18 @@ public final class InhalerScreen extends Screen {
         super.render(context, mouseX, mouseY, delta);
     }
 
+    private int categoryIconWidth(String category) {
+        return switch (category) {
+            case "Combat" -> 13;
+            case "Blatant", "World" -> 14;
+            default -> 15;
+        };
+    }
+
     private void drawIcon(DrawContext context, String name, int x, int y, int width, int height) {
         Identifier texture = Identifier.of("inhaler", "textures/gui/categories/" + name + ".png");
-        context.drawTexture(texture, x, y, 0.0f, 0.0f, width, height, 13, 14);
+        int textureWidth = name.equals("search") ? 14 : categoryIconWidth(name.substring(0, 1).toUpperCase(Locale.ROOT) + name.substring(1));
+        context.drawTexture(texture, x, y, 0.0f, 0.0f, width, height, textureWidth, 14);
     }
 
     private void drawToolButton(DrawContext context, int x, int y, String label,
@@ -153,15 +162,15 @@ public final class InhalerScreen extends Screen {
 
     private void renderCategory(DrawContext context, CategoryWindow category,
                                 List<Module> modules, int mouseX, int mouseY) {
-        int visibleRows = Math.min(7, Math.max(1, modules.size()));
+        int visibleRows = Math.min(7, modules.size());
         category.scrollOffset = Math.max(0, Math.min(category.scrollOffset, Math.max(0, modules.size() - visibleRows)));
         int panelHeight = category.expanded
-                ? HEADER_HEIGHT + visibleRows * rowHeight() + 1
+                ? HEADER_HEIGHT + (visibleRows == 0 ? 0 : visibleRows * rowHeight() + 1)
                 : HEADER_HEIGHT;
         drawPanel(context, category.x, category.y, WINDOW_WIDTH, panelHeight, mouseX, mouseY);
 
         drawIcon(context, category.name.toLowerCase(Locale.ROOT),
-                category.x + 10, category.y + 10, 20, 20);
+                category.x + 12, category.y + 13, categoryIconWidth(category.name), 14);
         context.drawTextWithShadow(textRenderer, category.name,
                 category.x + 39, category.y + 15, TEXT);
         context.drawTextWithShadow(textRenderer, category.pinned ? "◆" : "◇",
@@ -174,11 +183,7 @@ public final class InhalerScreen extends Screen {
         context.fill(category.x + 1, category.y + HEADER_HEIGHT,
                 category.x + WINDOW_WIDTH - 1, category.y + HEADER_HEIGHT + 1, BORDER);
 
-        if (modules.isEmpty()) {
-            context.drawTextWithShadow(textRenderer, "No modules registered",
-                    category.x + 12, category.y + HEADER_HEIGHT + 11, MUTED);
-            return;
-        }
+        if (modules.isEmpty()) return;
 
         int y = category.y + HEADER_HEIGHT + 1;
         context.enableScissor(category.x + 1, y, category.x + WINDOW_WIDTH - 1, category.y + panelHeight - 1);
