@@ -512,7 +512,7 @@ public final class InhalerScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        if (utilityPanel != null) {
+        if (utilityPanel != null && utilityPanel != UtilityPanel.SETTINGS) {
             int x = Math.max(8, (width - 300) / 2);
             int y = Math.max(48, (height - 310) / 2);
             if (mouseX >= x && mouseX <= x + Math.min(300, width - 16) && mouseY >= y + 84) {
