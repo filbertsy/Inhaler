@@ -75,7 +75,7 @@ public final class InhalerScreen extends Screen {
         context.drawTextWithShadow(textRenderer, "INHALER", 12, 12, 0xFFE6E6E6);
         context.drawTextWithShadow(textRenderer, "V4  •  FABRIC 1.21.4", 12, 27, MUTED);
 
-        int toolsX = Math.max(8, width - 474);
+        int toolsX = Math.max(8, width - 550);
         drawToolButton(context, toolsX, 12, "Friends", mouseX, mouseY);
         drawToolButton(context, toolsX + 76, 12, "Targets", mouseX, mouseY);
         drawToolButton(context, toolsX + 152, 12, "Profiles", mouseX, mouseY);
@@ -299,7 +299,7 @@ public final class InhalerScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        int toolsX = Math.max(8, width - 474);
+        int toolsX = Math.max(8, width - 550);
         if (button == 0 && mouseY >= 12 && mouseY <= 42) {
             if (mouseX >= toolsX && mouseX <= toolsX + 70) {
                 openUtility(UtilityPanel.FRIENDS);
