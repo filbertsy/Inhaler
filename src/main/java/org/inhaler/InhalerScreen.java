@@ -3,6 +3,7 @@ package org.inhaler;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.util.Identifier;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.text.Text;
 import org.inhaler.config.UiDataManager;
 import org.inhaler.module.ModuleManager;
@@ -157,7 +158,7 @@ public final class InhalerScreen extends Screen {
     private void drawIcon(DrawContext context, String name, int x, int y, int width, int height) {
         Identifier texture = Identifier.of("inhaler", "textures/gui/categories/" + name + ".png");
         int textureWidth = name.equals("search") ? 14 : categoryIconWidth(name.substring(0, 1).toUpperCase(Locale.ROOT) + name.substring(1));
-        context.drawTexture(texture, x, y, 0.0f, 0.0f, width, height, textureWidth, 14);
+        context.drawTexture(RenderLayer::getGuiTextured, texture, x, y, 0.0f, 0.0f, width, height, textureWidth, 14);
     }
 
     private void drawToolButton(DrawContext context, int x, int y, String label,
