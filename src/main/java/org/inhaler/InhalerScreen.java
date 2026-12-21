@@ -422,9 +422,9 @@ public final class InhalerScreen extends Screen {
         for (int i = categories.size() - 1; i >= 0; i--) {
             CategoryWindow category = categories.get(i);
             List<Module> modules = visibleModules(category.name, searchText.toLowerCase(Locale.ROOT));
-            int visibleRows = Math.min(7, Math.max(1, modules.size()));
+            int visibleRows = Math.min(7, modules.size());
             int panelHeight = category.expanded
-                    ? HEADER_HEIGHT + visibleRows * rowHeight() + 1
+                    ? HEADER_HEIGHT + (visibleRows == 0 ? 0 : visibleRows * rowHeight() + 1)
                     : HEADER_HEIGHT;
             if (mouseX < category.x || mouseX > category.x + WINDOW_WIDTH
                     || mouseY < category.y || mouseY > category.y + panelHeight) continue;
@@ -608,8 +608,8 @@ public final class InhalerScreen extends Screen {
         }
         for (CategoryWindow category : categories) {
             List<Module> modules = visibleModules(category.name, searchText.toLowerCase(Locale.ROOT));
-            int visibleRows = Math.min(7, Math.max(1, modules.size()));
-            int panelHeight = HEADER_HEIGHT + visibleRows * rowHeight() + 1;
+            int visibleRows = Math.min(7, modules.size());
+            int panelHeight = HEADER_HEIGHT + (visibleRows == 0 ? 0 : visibleRows * rowHeight() + 1);
             if (category.expanded && mouseX >= category.x && mouseX <= category.x + WINDOW_WIDTH
                     && mouseY >= category.y + HEADER_HEIGHT && mouseY <= category.y + panelHeight) {
                 category.scrollOffset = Math.max(0, Math.min(Math.max(0, modules.size() - visibleRows), category.scrollOffset + (verticalAmount < 0 ? 1 : -1)));
