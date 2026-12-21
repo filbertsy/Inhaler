@@ -61,8 +61,16 @@ public final class InhalerScreen extends Screen {
         for (int i = 0; i < categories.size(); i++) {
             CategoryWindow category = categories.get(i);
             if (!category.positioned) {
-                category.x = startX + (i % columns) * (WINDOW_WIDTH + gap);
-                category.y = 62 + (i / columns) * 210;
+                UiDataManager.CategoryState saved = UiDataManager.category(category.name);
+                if (saved != null) {
+                    category.x = saved.x;
+                    category.y = saved.y;
+                    category.expanded = saved.expanded;
+                    category.pinned = saved.pinned;
+                } else {
+                    category.x = startX + (i % columns) * (WINDOW_WIDTH + gap);
+                    category.y = 62 + (i / columns) * 210;
+                }
                 category.positioned = true;
             }
             clamp(category);
@@ -404,6 +412,7 @@ public final class InhalerScreen extends Screen {
             categories.remove(i);
             categories.add(category);
             if (draggingIndex == i) draggingIndex = categories.size() - 1;
+            saveCategoryState(category);
             return true;
         }
         if (button == 0) selectedModule = null;
@@ -495,6 +504,10 @@ public final class InhalerScreen extends Screen {
         return true;
     }
 
+    private void saveCategoryState(CategoryWindow category) {
+        UiDataManager.saveCategory(category.name, category.x, category.y, category.expanded, category.pinned);
+    }
+
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button,
                                 double deltaX, double deltaY) {
@@ -537,7 +550,10 @@ public final class InhalerScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (button == 0) draggingIndex = -1;
+        if (button == 0 && draggingIndex >= 0 && draggingIndex < categories.size()) {
+            saveCategoryState(categories.get(draggingIndex));
+            draggingIndex = -1;
+        }
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
