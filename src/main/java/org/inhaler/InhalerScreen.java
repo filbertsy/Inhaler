@@ -38,6 +38,8 @@ public final class InhalerScreen extends Screen {
     private boolean utilityInputFocused;
     private int utilityScrollOffset;
     private Module selectedModule;
+    private Module hoveredModule;
+    private int hoverFrames;
     private UtilityPanel utilityPanel;
     private String toastText = "";
     private int toastFrames;
@@ -82,6 +84,8 @@ public final class InhalerScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        Module previousHovered = hoveredModule;
+        hoveredModule = null;
         context.fill(0, 0, width, height, UiDataManager.setting("dim_background") ? 0x55000000 : 0x22000000);
         context.drawTextWithShadow(textRenderer, "INHALER", 12, 12, 0xFFE6E6E6);
         context.drawTextWithShadow(textRenderer, "V4  •  FABRIC 1.21.4", 12, 27, MUTED);
@@ -114,6 +118,17 @@ public final class InhalerScreen extends Screen {
 
         if (!filter.isEmpty() && !anyMatches) {
             context.drawCenteredTextWithShadow(textRenderer, "No matching modules", width / 2, height / 2, MUTED);
+        }
+        if (hoveredModule != null && hoveredModule == previousHovered) hoverFrames++;
+        else hoverFrames = hoveredModule == null ? 0 : 1;
+        if (UiDataManager.setting("show_tooltips") && hoveredModule != null && hoverFrames >= 12) {
+            String detail = hoveredModule.description();
+            int tooltipWidth = Math.min(260, Math.max(150, textRenderer.getWidth(detail) + 20));
+            int tooltipX = Math.max(6, Math.min(width - tooltipWidth - 6, mouseX + 14));
+            int tooltipY = Math.max(6, Math.min(height - 32, mouseY + 14));
+            drawPanel(context, tooltipX, tooltipY, tooltipWidth, 27, -1, -1);
+            context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(detail, tooltipWidth - 16),
+                    tooltipX + 8, tooltipY + 10, TEXT);
         }
         if (selectedModule != null) renderSettings(context, mouseX, mouseY);
         if (utilityPanel != null) renderUtilityPanel(context, mouseX, mouseY);
@@ -191,6 +206,7 @@ public final class InhalerScreen extends Screen {
             Module module = modules.get(moduleIndex);
             boolean hovered = mouseX >= category.x && mouseX <= category.x + WINDOW_WIDTH
                     && mouseY >= y && mouseY < y + rowHeight();
+            if (hovered) hoveredModule = module;
             if (hovered || module == selectedModule) {
                 fillRounded(context, category.x + 3, y + 2, WINDOW_WIDTH - 6,
                         rowHeight() - 4, module == selectedModule ? 0xFF303033 : HOVER, 4);
@@ -264,8 +280,9 @@ public final class InhalerScreen extends Screen {
     private void renderGuiSettings(DrawContext context, int x, int y, int w, int mouseX, int mouseY) {
         drawSettingRow(context, x, y + 56, w, "Dim background", "dim_background", mouseX, mouseY);
         drawSettingRow(context, x, y + 96, w, "Compact category rows", "compact_rows", mouseX, mouseY);
-        context.drawTextWithShadow(textRenderer, "Changes are saved automatically.", x + 14, y + 148, MUTED);
-        context.drawTextWithShadow(textRenderer, "These options only affect the interface.", x + 14, y + 164, MUTED);
+        drawSettingRow(context, x, y + 136, w, "Show tooltips", "show_tooltips", mouseX, mouseY);
+        context.drawTextWithShadow(textRenderer, "Changes are saved automatically.", x + 14, y + 184, MUTED);
+        context.drawTextWithShadow(textRenderer, "These options only affect the interface.", x + 14, y + 200, MUTED);
     }
 
     private void drawSettingRow(DrawContext context, int x, int y, int w, String label, String key, int mouseX, int mouseY) {
@@ -494,6 +511,10 @@ public final class InhalerScreen extends Screen {
             }
             if (mouseY >= y + 96 && mouseY <= y + 128) {
                 UiDataManager.toggleSetting("compact_rows");
+                return true;
+            }
+            if (mouseY >= y + 136 && mouseY <= y + 168) {
+                UiDataManager.toggleSetting("show_tooltips");
                 return true;
             }
             return true;
