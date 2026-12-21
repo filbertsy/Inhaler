@@ -38,6 +38,8 @@ public final class InhalerScreen extends Screen {
     private int utilityScrollOffset;
     private Module selectedModule;
     private UtilityPanel utilityPanel;
+    private String toastText = "";
+    private int toastFrames;
 
     public InhalerScreen() {
         super(Text.literal("Inhaler"));
@@ -111,6 +113,14 @@ public final class InhalerScreen extends Screen {
 
         context.drawTextWithShadow(textRenderer, "RIGHT SHIFT  •  CLOSE",
                 12, height - 18, 0xFF777777);
+        if (toastFrames > 0) {
+            int toastWidth = Math.min(300, textRenderer.getWidth(toastText) + 22);
+            int toastX = width - toastWidth - 12;
+            int toastY = height - 46;
+            drawPanel(context, toastX, toastY, toastWidth, 30, -1, -1);
+            context.drawTextWithShadow(textRenderer, toastText, toastX + 11, toastY + 10, TEXT);
+            toastFrames--;
+        }
         super.render(context, mouseX, mouseY, delta);
     }
 
@@ -378,7 +388,7 @@ public final class InhalerScreen extends Screen {
                 if (button == 0 && mouseX >= panelX + 194 && mouseY <= 82) {
                     selectedModule = null;
                 } else if (button == 0 && mouseY >= 166) {
-                    ModuleManager.toggle(selectedModule);
+                    toggleModule(selectedModule);
                 }
                 return true;
             }
@@ -415,7 +425,7 @@ public final class InhalerScreen extends Screen {
                             && mouseX <= category.x + WINDOW_WIDTH - 36)) {
                         selectedModule = module;
                     } else if (button == 0) {
-                        ModuleManager.toggle(module);
+                        toggleModule(module);
                     }
                 }
             }
@@ -469,7 +479,8 @@ public final class InhalerScreen extends Screen {
         if (utilityPanel == UtilityPanel.PROFILES) {
             if (mouseY >= y + 52 && mouseY <= y + 79) {
                 if (mouseX >= x + w - 80) {
-                    UiDataManager.saveProfile(utilityInput);
+                    boolean saved = UiDataManager.saveProfile(utilityInput);
+                    showToast(saved ? "Profile saved" : "Invalid profile name");
                     utilityInput = "";
                     utilityInputFocused = false;
                 } else {
@@ -483,8 +494,9 @@ public final class InhalerScreen extends Screen {
                 String name = profiles.get(index);
                 if (mouseX >= x + w - 36) {
                     UiDataManager.deleteProfile(name);
+                    showToast("Profile deleted");
                 } else if (mouseX >= x + w - 86) {
-                    UiDataManager.loadProfile(name);
+                    showToast(UiDataManager.loadProfile(name) ? "Profile loaded" : "Profile not found");
                 } else {
                     UiDataManager.loadProfile(name);
                 }
@@ -493,8 +505,9 @@ public final class InhalerScreen extends Screen {
         } else {
             if (mouseY >= y + 52 && mouseY <= y + 79) {
                 if (mouseX >= x + w - 48) {
-                    UiDataManager.addEntry(utilityPanel == UtilityPanel.FRIENDS
+                    boolean added = UiDataManager.addEntry(utilityPanel == UtilityPanel.FRIENDS
                             ? "friends" : "targets", utilityInput);
+                    showToast(added ? "Player added" : "Invalid or duplicate name");
                     utilityInput = "";
                     utilityInputFocused = false;
                 } else {
@@ -509,6 +522,7 @@ public final class InhalerScreen extends Screen {
                     && mouseX >= x + w - 38) {
                 UiDataManager.removeEntry(utilityPanel == UtilityPanel.FRIENDS
                         ? "friends" : "targets", values.get(index));
+                showToast("Player removed");
                 return true;
             }
         }
@@ -517,6 +531,29 @@ public final class InhalerScreen extends Screen {
 
     private void saveCategoryState(CategoryWindow category) {
         UiDataManager.saveCategory(category.name, category.x, category.y, category.expanded, category.pinned);
+    }
+
+    private void toggleModule(Module module) {
+        ModuleManager.toggle(module);
+        showToast(module.name() + (module.enabled() ? " enabled" : " disabled"));
+    }
+
+    private void showToast(String message) {
+        toastText = message;
+        toastFrames = 110;
+    }
+
+    private void submitUtilityInput() {
+        if (utilityPanel == UtilityPanel.PROFILES) {
+            boolean saved = UiDataManager.saveProfile(utilityInput);
+            showToast(saved ? "Profile saved" : "Invalid profile name");
+        } else if (utilityPanel != null && utilityPanel != UtilityPanel.SETTINGS) {
+            boolean added = UiDataManager.addEntry(utilityPanel == UtilityPanel.FRIENDS
+                    ? "friends" : "targets", utilityInput);
+            showToast(added ? "Player added" : "Invalid or duplicate name");
+        }
+        utilityInput = "";
+        utilityInputFocused = false;
     }
 
     @Override
@@ -570,7 +607,8 @@ public final class InhalerScreen extends Screen {
 
     @Override
     public boolean charTyped(char chr, int modifiers) {
-        if (utilityInputFocused && !Character.isISOControl(chr) && utilityInput.length() < 32) {
+        int inputLimit = utilityPanel == UtilityPanel.PROFILES ? 24 : 16;
+        if (utilityInputFocused && !Character.isISOControl(chr) && utilityInput.length() < inputLimit) {
             utilityInput += chr;
             return true;
         }
@@ -592,14 +630,7 @@ public final class InhalerScreen extends Screen {
             return true;
         }
         if (utilityInputFocused && keyCode == GLFW.GLFW_KEY_ENTER) {
-            if (utilityPanel == UtilityPanel.PROFILES) {
-                UiDataManager.saveProfile(utilityInput);
-            } else if (utilityPanel != null) {
-                UiDataManager.addEntry(utilityPanel == UtilityPanel.FRIENDS
-                        ? "friends" : "targets", utilityInput);
-            }
-            utilityInput = "";
-            utilityInputFocused = false;
+            submitUtilityInput();
             return true;
         }
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
