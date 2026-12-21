@@ -15,6 +15,7 @@ public final class InhalerClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ConfigManager.load();
+        org.inhaler.config.UiDataManager.load();
         org.inhaler.module.ModuleManager.initialize();
         openGuiKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.inhaler.open_gui",
