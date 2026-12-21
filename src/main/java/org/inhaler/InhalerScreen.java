@@ -2,6 +2,7 @@ package org.inhaler;
 
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.util.Identifier;
 import net.minecraft.text.Text;
 import org.inhaler.config.UiDataManager;
 import org.inhaler.module.ModuleManager;
@@ -93,7 +94,7 @@ public final class InhalerScreen extends Screen {
 
         int searchX = Math.max(8, width - 230);
         drawPanel(context, searchX, 12, 218, 30, mouseX, mouseY);
-        context.drawTextWithShadow(textRenderer, "⌕", searchX + 9, 20, MUTED);
+        drawIcon(context, "search", searchX + 8, 19, 14, 14);
         String label = searchText.isEmpty() && !searchFocused
                 ? "Search modules" : searchText + (searchFocused ? "_" : "");
         context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(label, 158), searchX + 28, 21,
@@ -130,6 +131,11 @@ public final class InhalerScreen extends Screen {
         super.render(context, mouseX, mouseY, delta);
     }
 
+    private void drawIcon(DrawContext context, String name, int x, int y, int width, int height) {
+        Identifier texture = Identifier.of("inhaler", "textures/gui/categories/" + name + ".png");
+        context.drawTexture(texture, x, y, 0.0f, 0.0f, width, height, 13, 14);
+    }
+
     private void drawToolButton(DrawContext context, int x, int y, String label,
                                 int mouseX, int mouseY) {
         drawPanel(context, x, y, 70, 30, mouseX, mouseY);
@@ -154,9 +160,8 @@ public final class InhalerScreen extends Screen {
                 : HEADER_HEIGHT;
         drawPanel(context, category.x, category.y, WINDOW_WIDTH, panelHeight, mouseX, mouseY);
 
-        context.fill(category.x + 10, category.y + 10, category.x + 30, category.y + 30, 0xFF29282A);
-        context.drawCenteredTextWithShadow(textRenderer, category.icon,
-                category.x + 20, category.y + 16, TEXT);
+        drawIcon(context, category.name.toLowerCase(Locale.ROOT),
+                category.x + 10, category.y + 10, 20, 20);
         context.drawTextWithShadow(textRenderer, category.name,
                 category.x + 39, category.y + 15, TEXT);
         context.drawTextWithShadow(textRenderer, category.pinned ? "◆" : "◇",
