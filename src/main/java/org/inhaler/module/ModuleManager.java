@@ -15,6 +15,7 @@ import java.util.function.Consumer;
 public final class ModuleManager {
     private static final List<Module> MODULES = new ArrayList<>();
     private static boolean initialized;
+    private static double previousGamma = 1.0;
 
     private ModuleManager() {}
 
@@ -31,9 +32,10 @@ public final class ModuleManager {
                     MinecraftClient client = MinecraftClient.getInstance();
                     if (client == null || client.options == null) return;
                     if (enabled) {
+                        previousGamma = client.options.getGamma().getValue();
                         client.options.getGamma().setValue(16.0);
                     } else {
-                        client.options.getGamma().setValue(1.0);
+                        client.options.getGamma().setValue(previousGamma);
                     }
                 }
         ));
