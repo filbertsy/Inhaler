@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "inhaler",
+  "version": "${version}",
+  "name": "Inhaler",
+  "description": "A configurable client-side GUI framework for Minecraft.",
+  "authors": ["filbertsy"],
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "org.inhaler.InhalerClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
