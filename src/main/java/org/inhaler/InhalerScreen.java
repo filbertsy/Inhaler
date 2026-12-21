@@ -3,6 +3,7 @@ package org.inhaler;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
+import org.inhaler.config.ConfigManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,6 +12,7 @@ public final class InhalerScreen extends Screen {
     private static final int PANEL_WIDTH = 430;
     private static final int PANEL_HEIGHT = 270;
     private static final int SIDEBAR_WIDTH = 112;
+    private static final int ROW_HEIGHT = 43;
 
     private final List<Category> categories = new ArrayList<>();
     private int selectedCategory;
@@ -43,7 +45,6 @@ public final class InhalerScreen extends Screen {
 
         int right = panelX + PANEL_WIDTH;
         int bottom = panelY + PANEL_HEIGHT;
-
         context.fill(panelX, panelY, right, bottom, 0xF0181A20);
         context.fill(panelX, panelY, right, panelY + 31, 0xFF20232B);
         context.fill(panelX, panelY + 31, panelX + SIDEBAR_WIDTH, bottom, 0xFF17191F);
@@ -66,17 +67,25 @@ public final class InhalerScreen extends Screen {
         Category category = categories.get(selectedCategory);
         context.drawTextWithShadow(textRenderer, category.name,
                 panelX + SIDEBAR_WIDTH + 15, panelY + 45, 0xFFFFFFFF);
+        context.drawTextWithShadow(textRenderer, "Modules",
+                panelX + SIDEBAR_WIDTH + 15, panelY + 57, 0xFF858D9A);
 
         int startX = panelX + SIDEBAR_WIDTH + 15;
-        int startY = panelY + 68;
+        int startY = panelY + 75;
         int cardWidth = PANEL_WIDTH - SIDEBAR_WIDTH - 30;
         for (int i = 0; i < category.modules.size(); i++) {
             ModuleEntry module = category.modules.get(i);
-            int y = startY + i * 43;
-            context.fill(startX, y, startX + cardWidth, y + 34, 0xFF242831);
+            int y = startY + i * ROW_HEIGHT;
+            boolean hovered = mouseX >= startX && mouseX <= startX + cardWidth
+                    && mouseY >= y && mouseY <= y + 34;
+            context.fill(startX, y, startX + cardWidth, y + 34,
+                    hovered ? 0xFF303641 : 0xFF242831);
             context.drawTextWithShadow(textRenderer, module.name, startX + 10, y + 7, 0xFFE7EAF0);
+            context.fill(startX + cardWidth - 38, y + 8, startX + cardWidth - 10, y + 25,
+                    module.enabled ? 0xFF315D4B : 0xFF414650);
             context.drawTextWithShadow(textRenderer, module.enabled ? "ON" : "OFF",
-                    startX + cardWidth - 29, y + 7, module.enabled ? 0xFF83D6A0 : 0xFF858B98);
+                    startX + cardWidth - 33, y + 12,
+                    module.enabled ? 0xFFB8F0CE : 0xFFB3B8C2);
         }
 
         context.drawTextWithShadow(textRenderer, "Right Shift  •  Close GUI",
@@ -105,17 +114,18 @@ public final class InhalerScreen extends Screen {
 
         Category category = categories.get(selectedCategory);
         int startX = panelX + SIDEBAR_WIDTH + 15;
-        int startY = panelY + 68;
+        int startY = panelY + 75;
         int cardWidth = PANEL_WIDTH - SIDEBAR_WIDTH - 30;
-        if (mouseX >= startX && mouseX <= startX + cardWidth) {
-            int index = (int) ((mouseY - startY) / 43);
-            if (index >= 0 && index < category.modules.size()
-                    && mouseY >= startY && mouseY < startY + category.modules.size() * 43) {
-                category.modules.get(index).enabled = !category.modules.get(index).enabled;
+        if (mouseX >= startX && mouseX <= startX + cardWidth
+                && mouseY >= startY && mouseY < startY + category.modules.size() * ROW_HEIGHT) {
+            int index = (int) ((mouseY - startY) / ROW_HEIGHT);
+            if (index >= 0 && index < category.modules.size()) {
+                ModuleEntry module = category.modules.get(index);
+                module.enabled = !module.enabled;
+                ConfigManager.setEnabled(module.id, module.enabled);
                 return true;
             }
         }
-
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
@@ -148,16 +158,19 @@ public final class InhalerScreen extends Screen {
 
         private Category(String name, String... moduleNames) {
             this.name = name;
-            for (String moduleName : moduleNames) modules.add(new ModuleEntry(moduleName));
+            for (String moduleName : moduleNames) modules.add(new ModuleEntry(name, moduleName));
         }
     }
 
     private static final class ModuleEntry {
         private final String name;
+        private final String id;
         private boolean enabled;
 
-        private ModuleEntry(String name) {
+        private ModuleEntry(String category, String name) {
             this.name = name;
+            this.id = (category + "." + name).toLowerCase().replace(' ', '_');
+            this.enabled = ConfigManager.isEnabled(id);
         }
     }
 }
