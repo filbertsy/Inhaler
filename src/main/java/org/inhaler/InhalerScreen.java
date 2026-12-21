@@ -166,18 +166,18 @@ public final class InhalerScreen extends Screen {
             boolean hovered = mouseX >= category.x && mouseX <= category.x + WINDOW_WIDTH
                     && mouseY >= y && mouseY < y + rowHeight();
             if (hovered || module == selectedModule) {
-                context.fill(category.x + 1, y, category.x + WINDOW_WIDTH - 1,
-                        y + rowHeight(), module == selectedModule ? 0xFF303033 : HOVER);
+                fillRounded(context, category.x + 3, y + 2, WINDOW_WIDTH - 6,
+                        rowHeight() - 4, module == selectedModule ? 0xFF303033 : HOVER, 4);
             }
             context.drawText(textRenderer, module.name(), category.x + 12, y + 10,
                     module.enabled() ? 0xFFFFFFFF : TEXT, false);
 
             int toggleX = category.x + WINDOW_WIDTH - 34;
             int toggleY = y + 9;
-            context.fill(toggleX, toggleY, toggleX + 22, toggleY + 12,
-                    module.enabled() ? ACCENT : 0xFF454347);
+            fillRounded(context, toggleX, toggleY, 22, 12,
+                    module.enabled() ? ACCENT : 0xFF454347, 6);
             int knobX = module.enabled() ? toggleX + 12 : toggleX + 2;
-            context.fill(knobX, toggleY + 2, knobX + 8, toggleY + 10, 0xFFE8E8E8);
+            fillRounded(context, knobX, toggleY + 2, 8, 8, 0xFFE8E8E8, 4);
             context.drawTextWithShadow(textRenderer, "⋯", toggleX - 20, y + 8, MUTED);
             y += rowHeight();
         }
@@ -316,12 +316,23 @@ public final class InhalerScreen extends Screen {
     private void drawPanel(DrawContext context, int x, int y, int w, int h,
                            int mouseX, int mouseY) {
         boolean hovered = mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h;
-        context.fill(x, y, x + w, y + h, hovered ? HOVER : PANEL);
-        context.fill(x + 1, y + 1, x + w - 1, y + h - 1, PANEL);
-        context.fill(x, y, x + w, y + 1, BORDER);
-        context.fill(x, y + h - 1, x + w, y + h, BORDER);
-        context.fill(x, y, x + 1, y + h, BORDER);
-        context.fill(x + w - 1, y, x + w, y + h, BORDER);
+        fillRounded(context, x, y, w, h, BORDER, 5);
+        fillRounded(context, x + 1, y + 1, w - 2, h - 2, hovered ? HOVER : PANEL, 4);
+    }
+
+    private void fillRounded(DrawContext context, int x, int y, int w, int h, int color, int radius) {
+        if (w <= 0 || h <= 0) return;
+        int r = Math.max(0, Math.min(radius, Math.min(w / 2, h / 2)));
+        if (r == 0) {
+            context.fill(x, y, x + w, y + h, color);
+            return;
+        }
+        context.fill(x + r, y, x + w - r, y + h, color);
+        for (int row = 0; row < r; row++) {
+            int inset = r - row - 1;
+            context.fill(x + inset, y + row, x + w - inset, y + row + 1, color);
+            context.fill(x + inset, y + h - row - 1, x + w - inset, y + h - row, color);
+        }
     }
 
     @Override
