@@ -26,6 +26,8 @@ The mod JAR is created in `build/libs/`. GitHub Actions builds it on pushes to `
 - Category positions, pin states, and expanded states are saved between GUI openings.
 - **⌃ / ⋮** — expand or collapse a category.
 - **Search modules** — filter visible modules by name or description.
+- Original Inhaler category and search icons are bundled into the mod resources during the Gradle build.
+- Hover over a module briefly to display its description; tooltips can be disabled in GUI Settings.
 - **Mouse wheel over a category** — scroll its module list.
 - **Mouse wheel over Friends, Targets, or Profiles** — scroll longer lists.
 - **Settings** — toggle background dimming and compact category rows.
