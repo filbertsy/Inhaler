@@ -85,7 +85,7 @@ public final class UiDataManager {
     public static boolean addEntry(String kind, String value) {
         if (!LISTS.containsKey(kind) || value == null) return false;
         String clean = value.trim();
-        if (clean.isEmpty() || clean.length() > 32) return false;
+        if (clean.isEmpty() || clean.length() > 16) return false;
         List<String> values = LISTS.get(kind);
         if (values.stream().anyMatch(existing -> existing.equalsIgnoreCase(clean))) return false;
         values.add(clean);
