@@ -19,18 +19,18 @@ import java.util.Map;
 /** Persistent data for the GUI-only Friends, Targets and Profiles panels. */
 public final class UiDataManager {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Type LIST_MAP = new TypeToken<Map<String, List<String>>>() {}.getType();
-    private static final Type PROFILE_MAP =
-            new TypeToken<Map<String, Map<String, Boolean>>>() {}.getType();
     private static final Path FILE = FabricLoader.getInstance().getConfigDir()
             .resolve("inhaler").resolve("ui.json");
 
     private static final Map<String, List<String>> LISTS = new LinkedHashMap<>();
     private static final Map<String, Map<String, Boolean>> PROFILES = new LinkedHashMap<>();
+    private static final Map<String, Boolean> SETTINGS = new LinkedHashMap<>();
 
     static {
         LISTS.put("friends", new ArrayList<>());
         LISTS.put("targets", new ArrayList<>());
+        SETTINGS.put("dim_background", true);
+        SETTINGS.put("compact_rows", false);
     }
 
     private UiDataManager() {}
@@ -49,12 +49,25 @@ public final class UiDataManager {
             }
             if (stored.profiles != null) {
                 PROFILES.clear();
-                PROFILES.putAll(stored.profiles);
+                stored.profiles.forEach((name, states) -> {
+                    if (name != null && states != null) PROFILES.put(name, new LinkedHashMap<>(states));
+                });
             }
+            if (stored.settings != null) SETTINGS.putAll(stored.settings);
         } catch (IOException | RuntimeException exception) {
             System.err.println("[Inhaler] Could not read GUI data: " + exception.getMessage());
         }
     }
+
+    public static boolean setting(String key) { return SETTINGS.getOrDefault(key, false); }
+
+    public static void setSetting(String key, boolean value) {
+        if (!SETTINGS.containsKey(key)) return;
+        SETTINGS.put(key, value);
+        save();
+    }
+
+    public static void toggleSetting(String key) { setSetting(key, !setting(key)); }
 
     public static List<String> entries(String kind) {
         return Collections.unmodifiableList(LISTS.getOrDefault(kind, List.of()));
@@ -120,6 +133,7 @@ public final class UiDataManager {
             StoredData stored = new StoredData();
             stored.lists = LISTS;
             stored.profiles = PROFILES;
+            stored.settings = SETTINGS;
             Files.writeString(FILE, GSON.toJson(stored));
         } catch (IOException exception) {
             System.err.println("[Inhaler] Could not save GUI data: " + exception.getMessage());
@@ -129,5 +143,6 @@ public final class UiDataManager {
     private static final class StoredData {
         private Map<String, List<String>> lists = new LinkedHashMap<>();
         private Map<String, Map<String, Boolean>> profiles = new LinkedHashMap<>();
+        private Map<String, Boolean> settings = new LinkedHashMap<>();
     }
 }
