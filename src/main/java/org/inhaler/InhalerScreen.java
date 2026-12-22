@@ -75,7 +75,7 @@ public final class InhalerScreen extends Screen {
                     category.pinned = saved.pinned;
                 } else {
                     category.x = startX + (i % columns) * (WINDOW_WIDTH + gap);
-                    category.y = 62 + (i / columns) * 210;
+                    category.y = 62 + (i / columns) * (HEADER_HEIGHT + rowHeight() + 12);
                 }
                 category.positioned = true;
             }
@@ -88,21 +88,22 @@ public final class InhalerScreen extends Screen {
         Module previousHovered = hoveredModule;
         hoveredModule = null;
         context.fill(0, 0, width, height, UiDataManager.setting("dim_background") ? 0x55000000 : 0x22000000);
-        context.drawTextWithShadow(textRenderer, "INHALER", 12, 12, 0xFFE6E6E6);
-        context.drawTextWithShadow(textRenderer, "V4  •  FABRIC 1.21.4", 12, 27, MUTED);
+        drawUiText(context, "INHALER", 12, 12, 0xFFE6E6E6);
+        drawUiText(context, "V4  •  FABRIC 1.21.4", 12, 27, MUTED);
 
-        int toolsX = Math.max(8, width - 550);
+        int toolsX = Math.max(8, width - 626);
         drawToolButton(context, toolsX, 12, "Friends", mouseX, mouseY);
         drawToolButton(context, toolsX + 76, 12, "Targets", mouseX, mouseY);
         drawToolButton(context, toolsX + 152, 12, "Profiles", mouseX, mouseY);
         drawToolButton(context, toolsX + 228, 12, "Settings", mouseX, mouseY);
+        drawToolButton(context, toolsX + 304, 12, "Arrange", mouseX, mouseY);
 
         int searchX = Math.max(8, width - 230);
         drawPanel(context, searchX, 12, 218, 30, mouseX, mouseY);
         drawIcon(context, "search", searchX + 8, 19, 14, 14);
         String label = searchText.isEmpty() && !searchFocused
                 ? "Search modules" : searchText + (searchFocused ? "_" : "");
-        context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(label, 158), searchX + 28, 21,
+        drawUiText(context, textRenderer.trimToWidth(label, 158), searchX + 28, 21,
                 searchText.isEmpty() && !searchFocused ? MUTED : TEXT);
         if (!searchText.isEmpty()) context.drawTextWithShadow(textRenderer, "×", searchX + 199, 20, MUTED);
 
@@ -118,7 +119,7 @@ public final class InhalerScreen extends Screen {
         }
 
         if (!filter.isEmpty() && !anyMatches) {
-            context.drawCenteredTextWithShadow(textRenderer, "No matching modules", width / 2, height / 2, MUTED);
+            drawUiCenteredText(context, "No matching modules", width / 2, height / 2, MUTED);
         }
         if (hoveredModule != null && hoveredModule == previousHovered) hoverFrames++;
         else hoverFrames = hoveredModule == null ? 0 : 1;
@@ -145,6 +146,36 @@ public final class InhalerScreen extends Screen {
             toastFrames--;
         }
         super.render(context, mouseX, mouseY, delta);
+    }
+
+    private Text uiFont(String value) {
+        return Text.literal(value).setStyle(net.minecraft.text.Style.EMPTY
+                .withFont(Identifier.of("inhaler", "arimo")));
+    }
+
+    private void drawUiText(DrawContext context, String value, int x, int y, int color) {
+        context.drawTextWithShadow(textRenderer, uiFont(value), x, y, color);
+    }
+
+    private void drawUiCenteredText(DrawContext context, String value, int centerX, int y, int color) {
+        context.drawCenteredTextWithShadow(textRenderer, uiFont(value), centerX, y, color);
+    }
+
+    private void arrangeCategories() {
+        int gapX = 12;
+        int gapY = 12;
+        int columns = Math.max(1, Math.min(3, (width - 24 + gapX) / (WINDOW_WIDTH + gapX)));
+        int startX = Math.max(12, (width - (columns * WINDOW_WIDTH + (columns - 1) * gapX)) / 2);
+        int cellHeight = HEADER_HEIGHT + rowHeight() + gapY;
+        for (int i = 0; i < categories.size(); i++) {
+            CategoryWindow category = categories.get(i);
+            category.x = startX + (i % columns) * (WINDOW_WIDTH + gapX);
+            category.y = 62 + (i / columns) * cellHeight;
+            category.scrollOffset = 0;
+            clamp(category);
+            saveCategoryState(category);
+        }
+        showToast("Categories arranged");
     }
 
     private int categoryIconWidth(String category) {
@@ -212,7 +243,7 @@ public final class InhalerScreen extends Screen {
                 fillRounded(context, category.x + 3, y + 2, WINDOW_WIDTH - 6,
                         rowHeight() - 4, module == selectedModule ? 0xFF303033 : HOVER, 4);
             }
-            context.drawText(textRenderer, module.name(), category.x + 12, y + 10,
+            drawUiText(context, module.name(), category.x + 12, y + 10,
                     module.enabled() ? 0xFFFFFFFF : TEXT, false);
 
             int toggleX = category.x + WINDOW_WIDTH - 34;
@@ -399,6 +430,10 @@ public final class InhalerScreen extends Screen {
             }
             if (mouseX >= toolsX + 228 && mouseX <= toolsX + 298) {
                 openUtility(UtilityPanel.SETTINGS);
+                return true;
+            }
+            if (mouseX >= toolsX + 304 && mouseX <= toolsX + 374) {
+                arrangeCategories();
                 return true;
             }
         }
@@ -704,7 +739,7 @@ public final class InhalerScreen extends Screen {
 
     private void clamp(CategoryWindow category) {
         category.x = Math.max(0, Math.min(Math.max(0, width - WINDOW_WIDTH), category.x));
-        category.y = Math.max(48, Math.min(Math.max(48, height - 70), category.y));
+        category.y = Math.max(48, Math.min(Math.max(48, height - HEADER_HEIGHT - rowHeight() - 18), category.y));
     }
 
     @Override
