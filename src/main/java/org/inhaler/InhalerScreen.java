@@ -244,7 +244,7 @@ public final class InhalerScreen extends Screen {
                         rowHeight() - 4, module == selectedModule ? 0xFF303033 : HOVER, 4);
             }
             drawUiText(context, module.name(), category.x + 12, y + 10,
-                    module.enabled() ? 0xFFFFFFFF : TEXT, false);
+                    module.enabled() ? 0xFFFFFFFF : TEXT);
 
             int toggleX = category.x + WINDOW_WIDTH - 34;
             int toggleY = y + 9;
