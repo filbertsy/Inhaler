@@ -414,7 +414,7 @@ public final class InhalerScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        int toolsX = Math.max(8, width - 550);
+        int toolsX = Math.max(8, width - 626);
         if (button == 0 && mouseY >= 12 && mouseY <= 42) {
             if (mouseX >= toolsX && mouseX <= toolsX + 70) {
                 openUtility(UtilityPanel.FRIENDS);
