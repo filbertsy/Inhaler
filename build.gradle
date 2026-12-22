@@ -25,7 +25,7 @@ processResources {
 
     doLast {
         def resourceRoot = destinationDir.toPath()
-        fileTree(destinationDir).matching { include "**/*.png.base64" }.files.each { encodedFile ->
+        fileTree(destinationDir).matching { include "**/*.png.base64", "**/*.ttf.base64" }.files.each { encodedFile ->
             byte[] decoded = java.util.Base64.getMimeDecoder().decode(encodedFile.getText("UTF-8").trim())
             def output = new File(encodedFile.parentFile, encodedFile.name.substring(0, encodedFile.name.length() - ".base64".length()))
             output.bytes = decoded
