@@ -105,7 +105,7 @@ public final class InhalerScreen extends Screen {
                 ? "Search modules" : searchText + (searchFocused ? "_" : "");
         drawUiText(context, textRenderer.trimToWidth(label, 158), searchX + 28, 21,
                 searchText.isEmpty() && !searchFocused ? MUTED : TEXT);
-        if (!searchText.isEmpty()) context.drawTextWithShadow(textRenderer, "×", searchX + 199, 20, MUTED);
+        if (!searchText.isEmpty()) drawUiText(context, "×", searchX + 199, 20, MUTED);
 
         String filter = searchText.toLowerCase(Locale.ROOT);
         boolean anyMatches = ModuleManager.all().stream().anyMatch(module -> module.name().toLowerCase(Locale.ROOT).contains(filter)
